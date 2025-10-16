@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zama Skor Hesaplayıcı</title>
+  <style>
+    :root{
+      --bg: #0b0f17;
+      --panel: #121826;
+      --muted: #8aa0b4;
+      --text: #e8f0f7;
+      --accent: #5be3b7;
+      --accent-2: #7ca6ff;
+      --danger: #ff6b6b;
+      --ring: 0 0 0 3px rgba(123, 166, 255, 0.25);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 800px at 100% -10%, #172236 0%, #0b0f17 45%) no-repeat, var(--bg);
+      color: var(--text);
+    }
+    .container{
+      max-width: 1100px; margin: 32px auto; padding: 0 16px;
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px;
+    }
+    h1{font-size: clamp(22px, 4vw, 32px); margin: 0; letter-spacing: 0.2px}
+    .sub{color:var(--muted); font-size:14px}
+
+    .grid{
+      display:grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px;
+    }
+    @media (max-width: 880px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid rgba(124,166,255,0.12);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .card h2{font-size:18px; margin:0 0 8px 0}
+    .hint{color:var(--muted); font-size:12px; margin-bottom:6px}
+
+    .row{ display:grid; grid-template-columns: 1fr 140px; gap: 12px; align-items:end; margin: 10px 0; }
+    .row label{ display:block; font-size:13px; color: var(--muted); margin-bottom:6px }
+    .row input{
+      width:100%; padding:12px 12px; border-radius:12px; border:1px solid rgba(124,166,255,0.18);
+      background: #0f1524; color: var(--text); outline: none;
+    }
+    .row input:focus{ box-shadow: var(--ring); border-color: rgba(124,166,255,0.4); }
+    .row .suffix{ display:flex; gap:8px; align-items:center; }
+
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; margin-top:8px }
+    button{
+      padding: 10px 14px; border-radius: 12px; border:1px solid rgba(124,166,255,0.25);
+      background: #0f1a2c; color: var(--text); cursor:pointer; transition: .15s transform, .15s background;
+    }
+    button:hover{ transform: translateY(-1px); background: #12203a }
+    .primary{ background: linear-gradient(180deg, #1e293b, #17233a); border-color: rgba(91,227,183,0.4)}
+    .danger{ border-color: rgba(255,107,107,0.45); background: #2a1318 }
+
+    .result{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:8px;
+      padding: 16px; border-radius: 14px; border:1px dashed rgba(124,166,255,0.25);
+      background: linear-gradient(180deg, rgba(123,166,255,0.06), rgba(91,227,183,0.06));
+    }
+    .big{ font-size: clamp(28px, 6vw, 44px); font-weight: 800; letter-spacing: 0.5px; }
+    .muted{ color: var(--muted); font-size: 13px }
+
+    .details summary{ cursor:pointer; user-select:none; padding:10px 0; color: var(--accent-2) }
+    .kvs{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .kv{ background: #0f1524; border:1px solid rgba(124,166,255,0.14); border-radius: 10px; padding:10px; }
+    .kv b{ display:block; font-size: 12px; color: var(--muted); margin-bottom:6px }
+    .kv span{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px }
+
+    .badge { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#0f1524; border:1px solid rgba(124,166,255,0.2); }
+    .badge i{ width:8px; height:8px; background: var(--accent); border-radius:999px }
+
+    .footer{ color: var(--muted); font-size:12px; margin-top: 18px; text-align:center }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Zama Skor Hesaplayıcı</h1>
+        <div class="sub">Aşağıdaki metrikleri gir; skor anında hesaplansın. Formül, verdiğin Python fonksiyonunun birebir JS karşılığıdır.</div>
+      </div>
+      <div class="badge"><i></i> <span>Canlı hesaplama</span></div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Tweet Verileri</h2>
+        <div class="hint">Gösterim 0 ise skor 0 döner.</div>
+        <div class="row">
+          <div>
+            <label for="impressions">Gösterimler (impressions)</label>
+            <input id="impressions" type="number" min="0" step="1" value="25000" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="muted">kümülatif</div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="likes">Beğeni (likes)</label>
+            <input id="likes" type="number" min="0" step="1" value="600" />
+          </div>
+          <div>
+            <label for="retweets">Retweet (retweets)</label>
+            <input id="retweets" type="number" min="0" step="1" value="120" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="quotes">Alıntı (quotes)</label>
+            <input id="quotes" type="number" min="0" step="1" value="25" />
+          </div>
+          <div>
+            <label for="detail_expands">Detay Görüntüleme</label>
+            <input id="detail_expands" type="number" min="0" step="1" value="300" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="profile_visits">Profil Ziyaretleri</label>
+            <input id="profile_visits" type="number" min="0" step="1" value="140" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="muted">SENG proxy için kullanılır</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Kullanıcı Verileri</h2>
+        <div class="row">
+          <div>
+            <label for="total_followers">Toplam Takipçi</label>
+            <input id="total_followers" type="number" min="0" step="1" value="5000" />
+          </div>
+          <div>
+            <label for="smart_followers">Akıllı Takipçi</label>
+            <input id="smart_followers" type="number" min="0" step="1" value="650" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="recent_replies">Son Yanıtlar (0–20+)</label>
+            <input id="recent_replies" type="number" min="0" step="1" value="10" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="muted">Post sıklığı çarpanı</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="primary" id="copyJson">Değerleri Kopyala</button>
+          <button id="reset">Sıfırla</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="result">
+        <div>
+          <div class="muted">Nihai Zama Skoru</div>
+          <div id="finalScore" class="big">—</div>
+        </div>
+        <div>
+          <div class="muted">Gözlenen ER</div>
+          <div id="er" class="big" style="font-size:22px">—</div>
+        </div>
+        <div>
+          <div class="muted">Clamp</div>
+          <div id="clamp" class="big" style="font-size:22px">—</div>
+        </div>
+      </div>
+
+      <details class="details" style="margin-top:6px">
+        <summary>Detayları göster</summary>
+        <div class="kvs" id="details"></div>
+      </details>
+
+      <div class="footer">Formül: <code>sf, srm, qW, eff_eng, seng, qe, er_mult, post_mult</code> bileşenleri Python fonksiyonundaki ile aynıdır. Logaritmalar: <code>log</code> (e tabanlı), <code>log10</code> kullanılmıştır.</div>
+    </section>
+  </div>
+
+  <script>
+    function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+
+    function calculateZamaScoreJS({
+      impressions,
+      likes,
+      retweets,
+      quotes,
+      detail_expands,
+      profile_visits,
+      total_followers,
+      smart_followers,
+      recent_replies
+    }){
+      // Python fonksiyonunun birebir çevirisi
+      if (impressions === 0) return { final_score: 0, extras: { er_percent: 0, clamp: 0 } };
+
+      const er_percent = impressions > 0 ? (likes + retweets + quotes) / impressions : 0;
+      const srm = Math.min(1.0, impressions / 100000);
+
+      // Akıllı Takipçi Faktörü
+      const sf = Math.min(Math.log10(smart_followers + 1), 3.0);
+
+      // Gösterim Karekökü
+      const imp = Math.sqrt(impressions);
+
+      // Ağırlıklı Etkileşim
+      const qW = 4 + 2 * srm;
+      const eng = likes + (3 * retweets) + (qW * quotes);
+
+      // Clamp (Fren) Mekanizması
+      const eng_obs = Math.max(eng, er_percent * impressions);
+      const er_cap = 0.01 + 0.04 * srm;
+      const eff_eng = Math.min(eng_obs, impressions * er_cap);
+      const clamp = eng_obs > 0 ? eff_eng / eng_obs : 0;
+
+      // SENG (Akıllı Etkileşim) - Proxy
+      const smart_engagement_proxy = detail_expands + profile_visits;
+      const seng = Math.min(smart_engagement_proxy, 0.5 * eff_eng);
+
+      // QE (Erişim Verimliliği)
+      const qe_ratio = total_followers > 0 ? impressions / total_followers : 0;
+      const qe = Math.min(Math.log(1 + qe_ratio), 2.0) * srm;
+
+      // Çarpanlar
+      const post_mult = 1 + 0.02 * Math.min(recent_replies, 20);
+      const er_mult = 0.90 + 2 * Math.min(er_percent, 0.05);
+
+      // engageBlock
+      const engage_block = ((eng * 0.7) * clamp + (seng * 150)) * (srm ** 1.5);
+
+      // baseScore
+      const base_score = (sf * 500) + (imp * 10) + engage_block + (qe * 120);
+
+      // finalScore
+      const final_score = base_score * er_mult * post_mult;
+
+      return {
+        final_score: Math.round(final_score),
+        extras: {
+          er_percent,
+          srm,
+          sf,
+          imp,
+          qW,
+          eng,
+          eng_obs,
+          er_cap,
+          eff_eng,
+          clamp,
+          smart_engagement_proxy,
+          seng,
+          qe_ratio,
+          qe,
+          post_mult,
+          er_mult,
+          engage_block,
+          base_score
+        }
+      };
+    }
+
+    const ids = [
+      'impressions','likes','retweets','quotes','detail_expands','profile_visits',
+      'total_followers','smart_followers','recent_replies'
+    ];
+
+    const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+    const finalScoreEl = document.getElementById('finalScore');
+    const erEl = document.getElementById('er');
+    const clampEl = document.getElementById('clamp');
+    const detailsEl = document.getElementById('details');
+
+    function getValues(){
+      const v = {};
+      for (const id of ids){ v[id] = Number(els[id].value || 0); }
+      return v;
+    }
+
+    function num(v, digits=4){
+      if (!isFinite(v)) return '—';
+      const abs = Math.abs(v);
+      if (abs >= 100000) return Math.round(v).toString();
+      if (abs >= 1000) return v.toFixed(1);
+      return v.toFixed(digits);
+    }
+
+    function render(){
+      const data = getValues();
+      const { final_score, extras } = calculateZamaScoreJS(data);
+      finalScoreEl.textContent = final_score.toLocaleString('tr-TR');
+      erEl.textContent = (extras.er_percent * 100).toFixed(2) + '%';
+      clampEl.textContent = num(extras.clamp, 3);
+
+      const rows = [
+        ['srm (Ölçek Oranı)', extras.srm],
+        ['sf (Akıllı Takipçi Faktörü)', extras.sf],
+        ['imp (√impressions)', extras.imp],
+        ['qW (Quote ağırlığı)', extras.qW],
+        ['eng (Ağırlıklı etkileşim)', extras.eng],
+        ['eng_obs (Gözlenen)', extras.eng_obs],
+        ['er_cap (Tavan)', extras.er_cap],
+        ['eff_eng (Efektif etkileşim)', extras.eff_eng],
+        ['SENG proxy', extras.smart_engagement_proxy],
+        ['seng', extras.seng],
+        ['qe_ratio', extras.qe_ratio],
+        ['qe', extras.qe],
+        ['er_mult', extras.er_mult],
+        ['post_mult', extras.post_mult],
+        ['engage_block', extras.engage_block],
+        ['base_score', extras.base_score]
+      ];
+
+      detailsEl.innerHTML = rows.map(([k,v]) => `
+        <div class="kv">
+          <b>${k}</b>
+          <span>${num(v)}</span>
+        </div>
+      `).join('');
+
+      // belirgin anormallik uyarısı (sadece görsel vurgu)
+      const resultBox = document.querySelector('.result');
+      if (extras.er_percent > 0.20){
+        resultBox.style.borderColor = 'rgba(255,107,107,0.6)';
+        resultBox.style.background = 'linear-gradient(180deg, rgba(255,107,107,0.06), rgba(123,166,255,0.05))';
+      } else {
+        resultBox.style.borderColor = 'rgba(124,166,255,0.25)';
+        resultBox.style.background = 'linear-gradient(180deg, rgba(123,166,255,0.06), rgba(91,227,183,0.06))';
+      }
+    }
+
+    // events
+    ids.forEach(id => {
+      els[id].addEventListener('input', render);
+      els[id].addEventListener('change', render);
+    });
+
+    document.getElementById('copyJson').addEventListener('click', async () => {
+      const data = getValues();
+      const payload = JSON.stringify(data, null, 2);
+      try{ await navigator.clipboard.writeText(payload); }
+      catch(e){ console.log(e); }
+      const btn = document.getElementById('copyJson');
+      const old = btn.textContent;
+      btn.textContent = 'Kopyalandı!';
+      setTimeout(()=> btn.textContent = old, 1200);
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      const defaults = {
+        impressions: 25000, likes: 600, retweets: 120, quotes: 25, detail_expands: 300, profile_visits: 140,
+        total_followers: 5000, smart_followers: 650, recent_replies: 10
+      };
+      for (const [k,v] of Object.entries(defaults)){
+        els[k].value = v;
+      }
+      render();
+    });
+
+    // initial
+    render();
+  </script>
+</body>
+</html>
